@@ -1,24 +1,46 @@
-# Run a prerequisite before WAR deployment
+# Check a prerequisite before embedded Tomcat starts
 
-This standalone Spring Boot WAR is deployed to external Tomcat. The container entrypoint runs a separate prerequisite process first; only after it succeeds does the entrypoint start Tomcat. Tomcat then discovers and deploys `ROOT.war`.
+This is a runnable Spring Boot JAR with embedded Tomcat. Its `main` method runs a prerequisite check before calling `SpringApplication.run`. Spring Boot creates and starts embedded Tomcat as part of `SpringApplication.run`, so if the check fails that call is never reached and the web server does not start.
 
 ```text
-container starts -> prepare-before-deploy.sh -> catalina.sh run -> Tomcat deploys ROOT.war
+main() -> prerequisite check -> SpringApplication.run() -> embedded Tomcat starts
 ```
 
-The sample prerequisite writes a marker to `/tmp/pre-deploy-marker`. The endpoint reads that marker so the order is observable. Replace the sample script with a required command such as preparing runtime files or running a migration. Because the entrypoint uses `set -e` and does not continue after a failed prerequisite, Tomcat will not start if that process fails.
+The sample uses the `PRE_DEPLOY_HOOK_CHECK_PASSED` environment variable to make the ordering easy to demonstrate. It defaults to `true`; replace this check with the real condition you need (for example, checking a dependency or running a process and verifying its exit code).
 
 ## Run
 
-From this directory:
+From this directory, build and launch the runnable JAR:
+
+```shell
+mvn clean package
+java -jar target/pre-deploy-hook.jar
+```
+
+The console prints the successful prerequisite check before Spring Boot's startup logs. Once the server is ready, request `http://localhost:8080/api/deployment-order`.
+
+The same runnable JAR can be packaged in Docker:
 
 ```shell
 docker build -t pre-deploy-hook .
 docker run --rm -p 8080:8080 pre-deploy-hook
 ```
 
-Once Tomcat is ready, request `http://localhost:8080/api/deployment-order`. The response confirms that the prerequisite completed before Tomcat started.
+To demonstrate a failed check in Docker, pass the environment variable to the container:
 
-For Kubernetes, use an `initContainer` for a prerequisite that must finish before the application container starts; Kubernetes gates application-container startup on successful completion of init containers. This example demonstrates the equivalent ordering in a single Tomcat container.
+```shell
+docker run --rm -e PRE_DEPLOY_HOOK_CHECK_PASSED=false -p 8080:8080 pre-deploy-hook
+```
 
-`ApplicationRunner` and `CommandLineRunner` are not substitutes for this external hook: they run during Spring application startup, after the servlet container has started loading the web application.
+That container exits before starting Spring Boot or embedded Tomcat.
+
+To demonstrate failure in PowerShell, launch with the check set to false:
+
+```powershell
+$env:PRE_DEPLOY_HOOK_CHECK_PASSED = "false"
+java -jar target/pre-deploy-hook.jar
+```
+
+The process exits with an exception before Spring Boot starts, and no embedded Tomcat server is launched. The sample does not need a marker file, an external Tomcat installation, or WAR deployment.
+
+Do not use `ApplicationRunner` or `CommandLineRunner` for this ordering: they execute during Spring startup, after the embedded web server has begun starting.
