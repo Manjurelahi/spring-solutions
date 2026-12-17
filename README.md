@@ -19,6 +19,8 @@ A collection of small Spring Boot applications and examples covering common Spri
 | --- | --- |
 | `Eureka` | Eureka service discovery with e-commerce services |
 | `JWT` | JWT authentication example with a Spring backend and Angular frontend |
+| `pre-deploy-hook` | Run a prerequisite process before external Tomcat starts and deploys a WAR |
+| `runtime-server-switching` | Select Tomcat, Jetty, or Undertow as the embedded server with Maven profiles |
 | `MicroserviceDesignPatterns/API_Gateway` | API gateway and date service |
 | `MicroserviceDesignPatterns/CircuitBreaker` | Circuit breaker and retry examples |
 | `MicroserviceDesignPatterns/Saga/Choreography` | E-commerce Saga using choreography |
@@ -58,3 +60,5 @@ mvn test
 ```
 
 Repeat with `Orchestration` to build the orchestration example. Individual services may require additional configuration or infrastructure before they can run; see their `src/main/resources` files.
+
+The `pre-deploy-hook` and `runtime-server-switching` projects are standalone interview examples. Each has its own README with run instructions.
